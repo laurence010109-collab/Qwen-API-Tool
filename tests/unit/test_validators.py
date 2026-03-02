@@ -63,7 +63,7 @@ def test_validate_file_size_video_over_limit():
 def test_detect_media_type_audio_formats():
     assert detect_media_type("sound.mp3") == MediaType.AUDIO
     assert detect_media_type("sound.wav") == MediaType.AUDIO
-    assert detect_media_type("sound.m4a") == MediaType.AUDIO
+    assert detect_media_type("sound.aac") == MediaType.AUDIO
 
 
 def test_validate_file_size_audio_over_limit():

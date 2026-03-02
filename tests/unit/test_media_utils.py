@@ -3,7 +3,7 @@ from __future__ import annotations
 from src.models.media import MediaType
 from src.utils.media import (
     build_api_content_block,
-    encode_audio_to_base64,
+    encode_audio_to_data_uri,
     encode_image_to_data_uri,
     encode_video_to_data_uri,
 )
@@ -40,8 +40,7 @@ def test_build_api_content_block_audio(sample_media_attachment):
     block = build_api_content_block(attachment)
     assert block["type"] == "input_audio"
     assert "input_audio" in block
-    assert "data" in block["input_audio"]
-    assert "format" in block["input_audio"]
+    assert block["input_audio"]["data"].startswith("data:;base64,")
     assert block["input_audio"]["format"] == "mp3"
 
 
@@ -51,8 +50,8 @@ def test_encode_video_to_data_uri():
     assert result.startswith("data:;base64,")
 
 
-def test_encode_audio_to_base64():
+def test_encode_audio_to_data_uri():
     raw_bytes = b"fake audio bytes"
-    result = encode_audio_to_base64(raw_bytes)
-    assert not result.startswith("data:")
-    assert result == "ZmFrZSBhdWRpbyBieXRlcw=="  # base64 of "fake audio bytes"
+    result = encode_audio_to_data_uri(raw_bytes)
+    assert result.startswith("data:;base64,")
+    assert result == "data:;base64,ZmFrZSBhdWRpbyBieXRlcw=="

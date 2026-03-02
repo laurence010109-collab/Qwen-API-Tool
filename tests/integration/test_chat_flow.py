@@ -20,7 +20,7 @@ def test_image_chat_full_flow(monkeypatch):
     assert attachment.media_type == MediaType.IMAGE
 
     conversation = Conversation()
-    conversation.add_user_message(text="Describe this image", media=attachment)
+    conversation.add_user_message(text="Describe this image", media=[attachment])
 
     chunk = MagicMock()
     chunk.choices = [MagicMock()]
@@ -31,14 +31,16 @@ def test_image_chat_full_flow(monkeypatch):
     mock_client.chat.completions.create.return_value = mock_response
     monkeypatch.setattr("src.api.qwen_client._create_client", lambda: mock_client)
 
-    result = list(send_multimodal_message(conversation, attachment, "Describe this image"))
+    result = list(
+        send_multimodal_message(conversation, [attachment], "Describe this image")
+    )
     assert result == ["This is a test image."]
 
     conversation.add_assistant_message("This is a test image.")
 
     assert len(conversation.messages) == 2
-    assert conversation.messages[0].media is not None
-    assert conversation.messages[0].media.media_type == MediaType.IMAGE
+    assert len(conversation.messages[0].media) == 1
+    assert conversation.messages[0].media[0].media_type == MediaType.IMAGE
     assert conversation.messages[1].text == "This is a test image."
 
 
@@ -49,10 +51,10 @@ def test_api_timeout_error_handling(monkeypatch, sample_media_attachment):
 
     attachment = sample_media_attachment()
     conversation = Conversation()
-    conversation.add_user_message(text="Describe", media=attachment)
+    conversation.add_user_message(text="Describe", media=[attachment])
 
     with pytest.raises(openai.APITimeoutError):
-        list(send_multimodal_message(conversation, attachment, "Describe"))
+        list(send_multimodal_message(conversation, [attachment], "Describe"))
 
 
 def test_api_rate_limit_error_handling(monkeypatch, sample_media_attachment):
@@ -64,7 +66,7 @@ def test_api_rate_limit_error_handling(monkeypatch, sample_media_attachment):
 
     attachment = sample_media_attachment()
     conversation = Conversation()
-    conversation.add_user_message(text="Describe", media=attachment)
+    conversation.add_user_message(text="Describe", media=[attachment])
 
     with pytest.raises(openai.RateLimitError):
-        list(send_multimodal_message(conversation, attachment, "Describe"))
+        list(send_multimodal_message(conversation, [attachment], "Describe"))

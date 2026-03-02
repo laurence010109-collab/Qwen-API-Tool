@@ -17,9 +17,10 @@ def encode_video_to_data_uri(raw_bytes: bytes) -> str:
     return f"data:;base64,{b64}"
 
 
-def encode_audio_to_base64(raw_bytes: bytes) -> str:
-    """Encode audio bytes to base64 string."""
-    return base64.b64encode(raw_bytes).decode("ascii")
+def encode_audio_to_data_uri(raw_bytes: bytes) -> str:
+    """Encode audio bytes as a data URI (data:;base64,...)."""
+    b64 = base64.b64encode(raw_bytes).decode("ascii")
+    return f"data:;base64,{b64}"
 
 
 def build_api_content_block(attachment: MediaAttachment) -> dict[str, object]:
@@ -35,10 +36,10 @@ def build_api_content_block(attachment: MediaAttachment) -> dict[str, object]:
         data_uri = encode_video_to_data_uri(attachment.raw_bytes)
         return {"type": "video_url", "video_url": {"url": data_uri}}
     elif attachment.media_type == MediaType.AUDIO:
-        b64 = encode_audio_to_base64(attachment.raw_bytes)
+        data_uri = encode_audio_to_data_uri(attachment.raw_bytes)
         return {
             "type": "input_audio",
-            "input_audio": {"data": b64, "format": attachment.file_format},
+            "input_audio": {"data": data_uri, "format": attachment.file_format},
         }
     else:
         raise ValueError(f"Unsupported media type: {attachment.media_type}")

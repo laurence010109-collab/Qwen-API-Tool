@@ -4,7 +4,7 @@ import base64
 
 from streamlit.runtime.uploaded_file_manager import UploadedFile
 
-from src.models.media import MediaAttachment
+from src.models.media import MediaAttachment, MediaType
 from src.utils.validators import (
     detect_media_type,
     get_size_limit_mb,
@@ -54,3 +54,35 @@ def process_uploaded_file(uploaded_file: UploadedFile) -> MediaAttachment:
         media_type=media_type,
         base64_data=base64_data,
     )
+
+
+def process_uploaded_files(
+    uploaded_files: list[UploadedFile],
+) -> list[MediaAttachment]:
+    """Validate and convert multiple uploaded files.
+
+    For images, multiple files are allowed.
+    For audio/video, only one file is allowed per message.
+
+    Raises:
+        ValueError: If validation fails for any file.
+    """
+    attachments: list[MediaAttachment] = []
+    has_audio = False
+    has_video = False
+
+    for f in uploaded_files:
+        attachment = process_uploaded_file(f)
+
+        if attachment.media_type == MediaType.VIDEO:
+            if has_video:
+                raise ValueError("Only one video file can be uploaded per message.")
+            has_video = True
+        elif attachment.media_type == MediaType.AUDIO:
+            if has_audio:
+                raise ValueError("Only one audio file can be uploaded per message.")
+            has_audio = True
+
+        attachments.append(attachment)
+
+    return attachments

@@ -5,7 +5,7 @@ import streamlit as st
 
 from src.api.qwen_client import send_multimodal_message
 from src.components.chat_ui import render_conversation
-from src.components.media_upload import process_uploaded_file
+from src.components.media_upload import process_uploaded_files
 from src.components.styles import inject_styles
 from src.models.conversation import Conversation
 
@@ -44,9 +44,9 @@ else:
     render_conversation(conversation)
 
 prompt = st.chat_input(
-    "Type your message and attach a file...",
-    accept_file=True,
-    file_type=["png", "jpg", "jpeg", "webp", "mp4", "mov", "mp3", "wav", "m4a"],
+    "Type your message and attach files...",
+    accept_file="multiple",
+    file_type=["png", "jpg", "jpeg", "webp", "mp4", "mov", "mp3", "wav", "aac", "amr"],
 )
 
 if prompt:
@@ -54,35 +54,39 @@ if prompt:
     files = prompt.files
 
     if not files:
-        st.warning("Please attach an image, audio, or video file to send a message.")
+        st.warning(
+            "Please attach an image, audio, or video file to send a message."
+        )
     elif not text:
         st.warning("Please type a message along with your file.")
     else:
-        uploaded_file = files[0]
         try:
-            attachment = process_uploaded_file(uploaded_file)
+            attachments = process_uploaded_files(list(files))
         except ValueError as e:
             st.error(str(e))
             st.stop()
 
-        conversation.add_user_message(text=text, media=attachment)
+        conversation.add_user_message(text=text, media=attachments)
 
         with st.chat_message("user"):
             from src.components.chat_ui import _render_media_preview
 
-            _render_media_preview(attachment.media_type, attachment.raw_bytes, attachment.file_name)
+            for att in attachments:
+                _render_media_preview(att.media_type, att.raw_bytes, att.file_name)
             st.markdown(text)
 
         conversation.is_processing = True
         try:
             with st.chat_message("assistant"):
                 response_text = st.write_stream(
-                    send_multimodal_message(conversation, attachment, text)
+                    send_multimodal_message(conversation, attachments, text)
                 )
             if response_text:
                 conversation.add_assistant_message(str(response_text))
             else:
-                conversation.add_error_message("No response received from the AI.")
+                conversation.add_error_message(
+                    "No response received from the AI."
+                )
         except openai.APITimeoutError:
             msg = "The AI is taking too long. Please try again."
             conversation.add_error_message(msg)

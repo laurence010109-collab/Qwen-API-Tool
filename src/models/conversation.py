@@ -16,11 +16,11 @@ class MessageRole(Enum):
 
 @dataclass
 class Message:
-    """Single chat message with optional media and error."""
+    """Single chat message with optional media attachments and error."""
 
     role: MessageRole
     text: str
-    media: MediaAttachment | None = None
+    media: list[MediaAttachment] = field(default_factory=list)
     timestamp: datetime = field(default_factory=datetime.now)
     error: str | None = None
 
@@ -32,9 +32,11 @@ class Conversation:
     messages: list[Message] = field(default_factory=list)
     is_processing: bool = False
 
-    def add_user_message(self, text: str, media: MediaAttachment | None = None) -> Message:
+    def add_user_message(
+        self, text: str, media: list[MediaAttachment] | None = None
+    ) -> Message:
         """Append a user message and return it."""
-        message = Message(role=MessageRole.USER, text=text, media=media)
+        message = Message(role=MessageRole.USER, text=text, media=media or [])
         self.messages.append(message)
         return message
 

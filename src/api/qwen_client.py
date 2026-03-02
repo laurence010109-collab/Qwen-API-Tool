@@ -7,7 +7,7 @@ from openai import OpenAI
 
 from src.config import DASHSCOPE_API_KEY, QWEN_API_ENDPOINT, QWEN_MODEL
 from src.models.conversation import Conversation
-from src.models.media import MediaAttachment
+from src.models.media import MediaAttachment, MediaType
 from src.utils.media import build_api_content_block
 
 
@@ -24,9 +24,9 @@ def build_message_history(conversation: Conversation) -> list[dict[str, Any]]:
     history: list[dict[str, Any]] = []
     for msg in conversation.messages:
         if msg.role.value == "user":
-            if msg.media is not None:
-                tag = f"[{msg.media.media_type.value.capitalize()}]"
-                history.append({"role": "user", "content": f"{tag} {msg.text}"})
+            if msg.media:
+                tags = _build_media_tags(msg.media)
+                history.append({"role": "user", "content": f"{tags} {msg.text}"})
             else:
                 history.append({"role": "user", "content": msg.text})
         else:
@@ -36,9 +36,25 @@ def build_message_history(conversation: Conversation) -> list[dict[str, Any]]:
     return history
 
 
+def _build_media_tags(media_list: list[MediaAttachment]) -> str:
+    """Build text tags like '[Image x2]' for historical messages."""
+    counts: dict[str, int] = {}
+    for m in media_list:
+        label = m.media_type.value.capitalize()
+        counts[label] = counts.get(label, 0) + 1
+
+    parts = []
+    for label, count in counts.items():
+        if count == 1:
+            parts.append(f"[{label}]")
+        else:
+            parts.append(f"[{label} x{count}]")
+    return " ".join(parts)
+
+
 def send_multimodal_message(
     conversation: Conversation,
-    attachment: MediaAttachment,
+    attachments: list[MediaAttachment],
     prompt: str,
 ) -> Generator[str, None, None]:
     """Stream a multimodal request to Qwen and yield response text chunks."""
@@ -46,22 +62,19 @@ def send_multimodal_message(
 
     messages = build_message_history(conversation)
 
-    content_block = build_api_content_block(attachment)
-    current_message = {
-        "role": "user",
-        "content": [
-            content_block,
-            {"type": "text", "text": prompt},
-        ],
-    }
-    messages.append(current_message)
+    content: list[dict[str, Any]] = [
+        build_api_content_block(att) for att in attachments
+    ]
+    content.append({"type": "text", "text": prompt})
+
+    messages.append({"role": "user", "content": content})
 
     response = client.chat.completions.create(  # type: ignore[call-overload]
         model=QWEN_MODEL,
-        messages=messages,
+        messages=messages,  # type: ignore[arg-type]
         stream=True,
         stream_options={"include_usage": True},
-        extra_body={"modalities": ["text"]},
+        modalities=["text"],
         timeout=30,
     )
 

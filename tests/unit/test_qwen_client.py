@@ -16,7 +16,7 @@ def test_build_message_history_with_messages(sample_conversation, sample_media_a
     attachment = sample_media_attachment()
     conversation = sample_conversation(
         messages=[
-            Message(role=MessageRole.USER, text="Describe this", media=attachment),
+            Message(role=MessageRole.USER, text="Describe this", media=[attachment]),
             Message(role=MessageRole.ASSISTANT, text="It shows a test image."),
         ]
     )
@@ -62,5 +62,5 @@ def test_send_multimodal_message_yields_chunks(monkeypatch, sample_media_attachm
     attachment = sample_media_attachment()
     conversation = Conversation()
 
-    result = list(send_multimodal_message(conversation, attachment, "describe"))
+    result = list(send_multimodal_message(conversation, [attachment], "describe"))
     assert result == ["Hello", " world"]
